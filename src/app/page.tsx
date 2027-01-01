@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import WeeklyChart from "@/components/WeeklyChart";
+import DotTracker from "@/components/DotTracker";
 import { DashboardResponse, DashboardRange } from "@/lib/types";
 import { formatLastDone, todayStr } from "@/lib/date-helpers";
 
@@ -20,7 +20,7 @@ export default function DashboardPage() {
 
   const load = useCallback((r: DashboardRange, d: string) => {
     setLoading(true);
-    fetch(`/api/dashboard?range=${r}&date=${d}`)
+    fetch(`/api/dashboard?range=${r}&date=${d}&today=${todayStr()}`)
       .then((res) => res.json())
       .then((json) => {
         setData(json);
@@ -65,7 +65,7 @@ export default function DashboardPage() {
         </Link>
       </div>
 
-      <div className="flex items-center justify-between bg-white border rounded-xl px-3 py-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 bg-white border rounded-xl px-3 py-2">
         <div className="flex gap-1">
           {RANGE_OPTIONS.map((opt) => (
             <button
@@ -104,6 +104,18 @@ export default function DashboardPage() {
             </button>
           </div>
         )}
+      </div>
+
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-neutral-500">
+        <span className="flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-full bg-neutral-800" /> Done
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: "#dcdcdc" }} /> Not done
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: "#f5f5f5", border: "1px solid #e5e5e5" }} /> Upcoming
+        </span>
       </div>
 
       {loading && <p className="text-neutral-500">Loading...</p>}
@@ -150,20 +162,27 @@ export default function DashboardPage() {
               </div>
               <div className="text-right">
                 <p className="text-lg font-semibold">
-                  {activity.periodTotal} {activity.unit}
+                  {activity.elapsedDays > 0 ? `${activity.percent}%` : "–"}
                 </p>
                 <p className="text-xs text-neutral-500">
-                  {activity.periodCount}{" "}
-                  {activity.periodCount === 1 ? "time" : "times"} this{" "}
-                  {data.range}
+                  {activity.doneDays} done / {activity.elapsedDays - activity.doneDays} not done
                 </p>
               </div>
             </div>
-            <WeeklyChart
-              points={activity.points}
-              unit={activity.unit}
-              color={activity.color}
-            />
+            <div
+              className="h-2 w-full rounded-full bg-neutral-200 overflow-hidden"
+              aria-label={`${activity.percent}% done`}
+            >
+              <div
+                className="h-full rounded-full"
+                style={{ width: `${activity.percent}%`, backgroundColor: activity.color }}
+              />
+            </div>
+            <DotTracker days={activity.days} range={data.range} color={activity.color} />
+            <p className="text-xs text-neutral-500">
+              {activity.periodTotal} {activity.unit} · {activity.periodCount}{" "}
+              {activity.periodCount === 1 ? "time" : "times"} this {data.range}
+            </p>
           </div>
         ))}
     </div>

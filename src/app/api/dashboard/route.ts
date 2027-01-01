@@ -65,6 +65,12 @@ export async function GET(req: Request) {
   const range = (searchParams.get("range") as Range) || "week";
   const dateParam = searchParams.get("date");
   const refDate = dateParam ? parseISO(dateParam) : new Date();
+  // The browser sends its own "today" so the server's timezone (UTC on Vercel) doesn't matter.
+  const todayParam = searchParams.get("today");
+  const today =
+    todayParam && /^\d{4}-\d{2}-\d{2}$/.test(todayParam)
+      ? todayParam
+      : format(new Date(), "yyyy-MM-dd");
 
   const { start, end } = getInterval(range, refDate);
   const rangeLabel = getRangeLabel(range, start, end);
@@ -87,6 +93,11 @@ export async function GET(req: Request) {
           key: format(d, "yyyy-MM-dd"),
           label: range === "week" ? format(d, "EEE") : format(d, "d"),
         }));
+
+  const allDays = eachDayOfInterval({ start, end }).map((d) =>
+    format(d, "yyyy-MM-dd")
+  );
+  const elapsedDays = allDays.filter((d) => d <= today).length;
 
   const result = [];
 
@@ -112,6 +123,17 @@ export async function GET(req: Request) {
     const periodTotal = points.reduce((sum, p) => sum + p.total, 0);
     const periodCount = inRange.length;
 
+    // Done / not done per day (any logged entry on that day counts as done)
+    const doneDates = new Set(inRange.map((e) => e.date));
+    const days = allDays.map((date) => ({
+      date,
+      done: doneDates.has(date),
+      future: date > today,
+    }));
+    const doneDays = days.filter((d) => d.done).length;
+    const percent =
+      elapsedDays > 0 ? Math.round((doneDays / elapsedDays) * 100) : 0;
+
     const lastEntry = activityEntries
       .slice()
       .sort((a, b) => (a.date > b.date ? -1 : 1))[0];
@@ -125,6 +147,10 @@ export async function GET(req: Request) {
       points,
       periodTotal,
       periodCount,
+      days,
+      doneDays,
+      elapsedDays,
+      percent,
       lastDoneDate: lastEntry ? lastEntry.date : null,
     });
   }

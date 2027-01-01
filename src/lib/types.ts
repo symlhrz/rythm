@@ -24,6 +24,12 @@ export type ChartPoint = {
 
 export type DashboardRange = "week" | "month" | "year";
 
+export type DayStatus = {
+  date: string;
+  done: boolean;
+  future: boolean;
+};
+
 export type DashboardActivity = {
   id: number;
   name: string;
@@ -33,6 +39,10 @@ export type DashboardActivity = {
   points: ChartPoint[];
   periodTotal: number;
   periodCount: number;
+  days: DayStatus[];
+  doneDays: number;
+  elapsedDays: number;
+  percent: number;
   lastDoneDate: string | null;
 };
 
